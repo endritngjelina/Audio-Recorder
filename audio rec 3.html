@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ProAudio Recorder - Professional Voice Recording Studio</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+            max-width: 900px;
+            width: 100%;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            color: #2d3748;
+            font-size: 2.5em;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #718096;
+            font-size: 1.1em;
+        }
+
+        .recorder-section {
+            background: linear-gradient(135deg, #f7fafc 0%, #edf2f7 100%);
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 30px;
+            border: 1px solid rgba(0, 0, 0, 0.05);
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 120px;
+            justify-content: center;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-record {
+            background: linear-gradient(135deg, #e53e3e 0%, #c53030 100%);
+            color: white;
+        }
+
+        .btn-record.recording {
+            background: linear-gradient(135deg, #fc8181 0%, #f56565 100%);
+            animation: pulse 2s infinite;
+        }
+
+        .btn-pause {
+            background: linear-gradient(135deg, #ed8936 0%, #dd6b20 100%);
+            color: white;
+        }
+
+        .btn-stop {
+            background: linear-gradient(135deg, #4a5568 0%, #2d3748 100%);
+            color: white;
+        }
+
+        .btn-play {
+            background: linear-gradient(135deg, #38a169 0%, #2f855a 100%);
+            color: white;
+        }
+
+        .btn-download {
+            background: linear-gradient(135deg, #3182ce 0%, #2c5282 100%);
+            color: white;
+        }
+
+        .btn-clear {
+            background: linear-gradient(135deg, #718096 0%, #4a5568 100%);
+            color: white;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .status-section {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .status {
+            font-size: 18px;
+            font-weight: 600;
+            color: #4a5568;
+            margin-bottom: 15px;
+        }
+
+        .timer {
+            font-size: 24px;
+            font-weight: 700;
+            color: #2d3748;
+            font-family: 'Courier New', monospace;
+            background: rgba(255, 255, 255, 0.8);
+            padding: 10px 20px;
+            border-radius: 8px;
+            display: inline-block;
+            min-width: 120px;
+        }
+
+        .visualizer {
+            height: 100px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 12px;
+            margin: 20px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .visualizer canvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 12px;
+        }
+
+        .recordings-section {
+            background: linear-gradient(135deg, #f7fafc 0%, #edf2f7 100%);
+            border-radius: 16px;
+            padding: 30px;
+            border: 1px solid rgba(0, 0, 0, 0.05);
+        }
+
+        .recordings-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .recordings-header h3 {
+            color: #2d3748;
+            font-size: 1.5em;
+            font-weight: 600;
+        }
+
+        .recordings-count {
+            background: #667eea;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .recording-item {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+        }
+
+        .recording-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .recording-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .recording-name {
+            font-weight: 600;
+            color: #2d3748;
+            font-size: 16px;
+        }
+
+        .recording-info {
+            color: #718096;
+            font-size: 14px;
+            display: flex;
+            gap: 20px;
+        }
+
+        .recording-controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn-small {
+            padding: 8px 16px;
+            font-size: 14px;
+            min-width: 80px;
+        }
+
+        .waveform {
+            height: 40px;
+            background: #f7fafc;
+            border-radius: 8px;
+            margin: 10px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #718096;
+            font-size: 14px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .waveform canvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        .no-recordings {
+            text-align: center;
+            color: #718096;
+            font-style: italic;
+            padding: 40px;
+        }
+
+        .quality-selector {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            justify-content: center;
+        }
+
+        .quality-selector label {
+            color: #4a5568;
+            font-weight: 600;
+        }
+
+        .quality-selector select {
+            padding: 8px 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            background: white;
+            font-size: 14px;
+        }
+
+        .error-message {
+            background: #fed7d7;
+            color: #c53030;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border: 1px solid #fbb6ce;
+        }
+
+        .success-message {
+            background: #c6f6d5;
+            color: #2f855a;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border: 1px solid #9ae6b4;
+        }
+
+        .level-meter {
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .level-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #38a169 0%, #ed8936 70%, #e53e3e 100%);
+            width: 0%;
+            transition: width 0.1s ease;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .btn {
+                width: 100%;
+                max-width: 200px;
+            }
+            
+            .recording-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+            
+            .recording-controls {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎤 ProAudio Recorder</h1>
+            <p>Professional-grade voice recording with advanced features</p>
+        </div>
+
+        <div class="recorder-section">
+            <div class="quality-selector">
+                <label for="quality">Recording Quality:</label>
+                <select id="quality">
+                    <option value="low">Low (8kHz, 64kbps)</option>
+                    <option value="medium" selected>Medium (16kHz, 128kbps)</option>
+                    <option value="high">High (44.1kHz, 320kbps)</option>
+                </select>
+            </div>
+
+            <div class="controls">
+                <button class="btn btn-record" id="recordBtn">
+                    <span>🔴</span> Record
+                </button>
+                <button class="btn btn-pause" id="pauseBtn" disabled>
+                    <span>⏸️</span> Pause
+                </button>
+                <button class="btn btn-stop" id="stopBtn" disabled>
+                    <span>⏹️</span> Stop
+                </button>
+                <button class="btn btn-play" id="playBtn" disabled>
+                    <span>▶️</span> Play
+                </button>
+                <button class="btn btn-download" id="downloadBtn" disabled>
+                    <span>💾</span> Download
+                </button>
+                <button class="btn btn-clear" id="clearBtn">
+                    <span>🗑️</span> Clear All
+                </button>
+            </div>
+
+            <div class="status-section">
+                <div class="status" id="status">Ready to record</div>
+                <div class="timer" id="timer">00:00</div>
+                <div class="level-meter">
+                    <div class="level-bar" id="levelBar"></div>
+                </div>
+            </div>
+
+            <div class="visualizer">
+                <canvas id="visualizer" width="800" height="100"></canvas>
+            </div>
+        </div>
+
+        <div class="recordings-section">
+            <div class="recordings-header">
+                <h3>📁 Saved Recordings</h3>
+                <span class="recordings-count" id="recordingCount">0 recordings</span>
+            </div>
+            <div id="recordingsList">
+                <div class="no-recordings">No recordings yet. Start recording to see your audio clips here!</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class ProAudioRecorder {
+            constructor() {
+                this.mediaRecorder = null;
+                this.audioContext = null;
+                this.analyser = null;
+                this.microphone = null;
+                this.audioChunks = [];
+                this.recordings = [];
+                this.isRecording = false;
+                this.isPaused = false;
+                this.startTime = 0;
+                this.pausedTime = 0;
+                this.currentAudio = null;
+                this.animationId = null;
+                
+                this.initializeElements();
+                this.setupEventListeners();
+                this.setupAudioContext();
+                this.loadRecordings();
+            }
+
+            initializeElements() {
+                this.recordBtn = document.getElementById('recordBtn');
+                this.pauseBtn = document.getElementById('pauseBtn');
+                this.stopBtn = document.getElementById('stopBtn');
+                this.playBtn = document.getElementById('playBtn');
+                this.downloadBtn = document.getElementById('downloadBtn');
+                this.clearBtn = document.getElementById('clearBtn');
+                this.status = document.getElementById('status');
+                this.timer = document.getElementById('timer');
+                this.levelBar = document.getElementById('levelBar');
+                this.visualizer = document.getElementById('visualizer');
+                this.recordingsList = document.getElementById('recordingsList');
+                this.recordingCount = document.getElementById('recordingCount');
+                this.qualitySelect = document.getElementById('quality');
+                
+                this.canvas = this.visualizer;
+                this.canvasCtx = this.canvas.getContext('2d');
+            }
+
+            setupEventListeners() {
+                this.recordBtn.addEventListener('click', () => this.startRecording());
+                this.pauseBtn.addEventListener('click', () => this.pauseRecording());
+                this.stopBtn.addEventListener('click', () => this.stopRecording());
+                this.playBtn.addEventListener('click', () => this.playRecording());
+                this.downloadBtn.addEventListener('click', () => this.downloadRecording());
+                this.clearBtn.addEventListener('click', () => this.clearAllRecordings());
+            }
+
+            async setupAudioContext() {
+                try {
+                    this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    this.analyser = this.audioContext.createAnalyser();
+                    this.analyser.fftSize = 256;
+                    this.bufferLength = this.analyser.frequencyBinCount;
+                    this.dataArray = new Uint8Array(this.bufferLength);
+                } catch (error) {
+                    this.showError('Audio context setup failed: ' + error.message);
+                }
+            }
+
+            getQualitySettings() {
+                const quality = this.qualitySelect.value;
+                const settings = {
+                    low: { sampleRate: 8000, bitRate: 64000 },
+                    medium: { sampleRate: 16000, bitRate: 128000 },
+                    high: { sampleRate: 44100, bitRate: 320000 }
+                };
+                return settings[quality];
+            }
+
+            async startRecording() {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ 
+                        audio: {
+                            sampleRate: this.getQualitySettings().sampleRate,
+                            echoCancellation: true,
+                            noiseSuppression: true,
+                            autoGainControl: true
+                        } 
+                    });
+
+                    this.setupAudioAnalysis(stream);
+                    
+                    const options = {
+                        mimeType: 'audio/webm;codecs=opus',
+                        audioBitsPerSecond: this.getQualitySettings().bitRate
+                    };
+
+                    this.mediaRecorder = new MediaRecorder(stream, options);
+                    this.audioChunks = [];
+
+                    this.mediaRecorder.ondataavailable = (event) => {
+                        this.audioChunks.push(event.data);
+                    };
+
+                    this.mediaRecorder.onstop = () => {
+                        this.saveRecording();
+                        this.cleanup();
+                    };
+
+                    this.mediaRecorder.start(100);
+                    this.isRecording = true;
+                    this.startTime = Date.now();
+                    this.pausedTime = 0;
+                    
+                    this.updateUI();
+                    this.startTimer();
+                    this.startVisualization();
+                    this.status.textContent = 'Recording...';
+                    this.recordBtn.classList.add('recording');
+                    
+                } catch (error) {
+                    this.showError('Failed to start recording: ' + error.message);
+                }
+            }
+
+            setupAudioAnalysis(stream) {
+                this.microphone = this.audioContext.createMediaStreamSource(stream);
+                this.microphone.connect(this.analyser);
+            }
+
+            pauseRecording() {
+                if (this.mediaRecorder && this.isRecording) {
+                    this.mediaRecorder.pause();
+                    this.isPaused = true;
+                    this.pausedTime = Date.now();
+                    this.status.textContent = 'Paused';
+                    this.updateUI();
+                }
+            }
+
+            stopRecording() {
+                if (this.mediaRecorder && this.isRecording) {
+                    this.mediaRecorder.stop();
+                    this.isRecording = false;
+                    this.isPaused = false;
+                    this.status.textContent = 'Processing...';
+                    this.updateUI();
+                    this.stopVisualization();
+                    this.recordBtn.classList.remove('recording');
+                }
+            }
+
+            playRecording() {
+                if (this.currentAudio) {
+                    if (this.currentAudio.paused) {
+                        this.currentAudio.play();
+                        this.playBtn.innerHTML = '<span>⏸️</span> Pause';
+                    } else {
+                        this.currentAudio.pause();
+                        this.playBtn.innerHTML = '<span>▶️</span> Play';
+                    }
+                }
+            }
+
+            downloadRecording() {
+                if (this.currentAudio) {
+                    const link = document.createElement('a');
+                    link.href = this.currentAudio.src;
+                    link.download = `recording_${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.webm`;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    this.showSuccess('Recording downloaded successfully!');
+                }
+            }
+
+            saveRecording() {
+                const blob = new Blob(this.audioChunks, { type: 'audio/webm' });
+                const url = URL.createObjectURL(blob);
+                const audio = new Audio(url);
+                
+                const recording = {
+                    id: Date.now(),
+                    blob: blob,
+                    url: url,
+                    name: `Recording ${this.recordings.length + 1}`,
+                    timestamp: new Date().toLocaleString(),
+                    duration: this.formatTime(Date.now() - this.startTime),
+                    size: this.formatSize(blob.size),
+                    quality: this.qualitySelect.value
+                };
+
+                this.recordings.push(recording);
+                this.currentAudio = audio;
+                this.updateRecordingsList();
+                this.saveToStorage();
+                this.updateUI();
+                this.status.textContent = 'Recording saved!';
+                
+                audio.addEventListener('loadedmetadata', () => {
+                    recording.duration = this.formatTime(audio.duration * 1000);
+                    this.updateRecordingsList();
+                });
+
+                audio.addEventListener('ended', () => {
+                    this.playBtn.innerHTML = '<span>▶️</span> Play';
+                });
+            }
+
+            updateRecordingsList() {
+                this.recordingCount.textContent = `${this.recordings.length} recording${this.recordings.length !== 1 ? 's' : ''}`;
+                
+                if (this.recordings.length === 0) {
+                    this.recordingsList.innerHTML = '<div class="no-recordings">No recordings yet. Start recording to see your audio clips here!</div>';
+                    return;
+                }
+
+                this.recordingsList.innerHTML = this.recordings.map(recording => `
+                    <div class="recording-item">
+                        <div class="recording-header">
+                            <div class="recording-name">${recording.name}</div>
+                            <div class="recording-info">
+                                <span>📅 ${recording.timestamp}</span>
+                                <span>⏱️ ${recording.duration}</span>
+                                <span>📦 ${recording.size}</span>
+                                <span>🎵 ${recording.quality.toUpperCase()}</span>
+                            </div>
+                        </div>
+                        <div class="waveform">
+                            <canvas id="waveform_${recording.id}" width="400" height="40"></canvas>
+                        </div>
+                        <div class="recording-controls">
+                            <button class="btn btn-play btn-small" onclick="recorder.playRecordingById(${recording.id})">
+                                <span>▶️</span> Play
+                            </button>
+                            <button class="btn btn-download btn-small" onclick="recorder.downloadRecordingById(${recording.id})">
+                                <span>💾</span> Download
+                            </button>
+                            <button class="btn btn-clear btn-small" onclick="recorder.deleteRecording(${recording.id})">
+                                <span>🗑️</span> Delete
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+
+                // Draw waveforms for each recording
+                this.recordings.forEach(recording => {
+                    this.drawWaveform(recording);
+                });
+            }
+
+            drawWaveform(recording) {
+                const canvas = document.getElementById(`waveform_${recording.id}`);
+                if (!canvas) return;
+                
+                const ctx = canvas.getContext('2d');
+                const width = canvas.width;
+                const height = canvas.height;
+                
+                // Simple waveform visualization
+                ctx.fillStyle = '#667eea';
+                ctx.fillRect(0, height/2 - 1, width, 2);
+                
+                // Generate random waveform pattern (in real implementation, this would be actual audio data)
+                for (let i = 0; i < width; i += 4) {
+                    const amplitude = Math.random() * height * 0.3;
+                    ctx.fillRect(i, height/2 - amplitude/2, 2, amplitude);
+                }
+            }
+
+            playRecordingById(id) {
+                const recording = this.recordings.find(r => r.id === id);
+                if (recording) {
+                    this.currentAudio = new Audio(recording.url);
+                    this.currentAudio.play();
+                    this.playBtn.innerHTML = '<span>⏸️</span> Pause';
+                    this.updateUI();
+                }
+            }
+
+            downloadRecordingById(id) {
+                const recording = this.recordings.find(r => r.id === id);
+                if (recording) {
+                    const link = document.createElement('a');
+                    link.href = recording.url;
+                    link.download = `${recording.name.replace(/\s+/g, '_')}.webm`;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    this.showSuccess('Recording downloaded successfully!');
+                }
+            }
+
+            deleteRecording(id) {
+                if (confirm('Are you sure you want to delete this recording?')) {
+                    const index = this.recordings.findIndex(r => r.id === id);
+                    if (index > -1) {
+                        URL.revokeObjectURL(this.recordings[index].url);
+                        this.recordings.splice(index, 1);
+                        this.updateRecordingsList();
+                        this.saveToStorage();
+                        this.showSuccess('Recording deleted successfully!');
+                    }
+                }
+            }
+
+            clearAllRecordings() {
+                if (this.recordings.length > 0 && confirm('Are you sure you want to delete all recordings?')) {
+                    this.recordings.forEach(recording => {
+                        URL.revokeObjectURL(recording.url);
+                    });
+                    this.recordings = [];
+                    this.currentAudio = null;
+                    this.updateRecordingsList();
+                    this.saveToStorage();
+                    this.updateUI();
+                    this.showSuccess('All recordings cleared!');
+                }
+            }
+
+            startTimer() {
+                this.timerInterval = setInterval(() => {
+                    if (this.isRecording && !this.isPaused) {
+                        const elapsed = Date.now() - this.startTime;
+                        this.timer.textContent = this.formatTime(elapsed);
+                    }
+                }, 100);
+            }
+
+            startVisualization() {
+                const draw = () => {
+                    if (!this.isRecording) return;
+                    
+                    this.animationId = requestAnimationFrame(draw);
+                    
+                    this.analyser.getByteFrequencyData(this.dataArray);
+                    
+                    // Update level meter
+                    const average = this.dataArray.reduce((sum, value) => sum + value, 0) / this.dataArray.length;
+                    this.levelBar.style.width = `${(average / 255) * 100}%`;
+                    
+                    // Draw visualizer
+                    this.canvasCtx.fillStyle = '#f7fafc';
+                    this.canvasCtx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                    
+                    const barWidth = (this.canvas.width / this.bufferLength) * 2.5;
+                    let barHeight;
+                    let x = 0;
+                    
+                    const gradient = this.canvasCtx.createLinearGradient(0, 0, 0, this.canvas.height);
+                    gradient.addColorStop(0, '#667eea');
+                    gradient.addColorStop(1, '#764ba2');
+                    
+                    for (let i = 0; i < this.bufferLength; i++) {
+                        barHeight = (this.dataArray[i] / 255) * this.canvas.height;
+                        
+                        this.canvasCtx.fillStyle = gradient;
+                        this.canvasCtx.fillRect(x, this.canvas.height - barHeight, barWidth, barHeight);
+                        
+                        x += barWidth + 1;
+                    }
+                };
+                
+                draw();
+            }
+
+            stopVisualization() {
+                if (this.animationId) {
+                    cancelAnimationFrame(this.animationId);
+                    this.animationId = null;
+                }
+                
+                if (this.timerInterval) {
+                    clearInterval(this.timerInterval);
+                    this.timerInterval = null;
+                }
+                
+                this.levelBar.style.width = '0%';
+                this.canvasCtx.fillStyle = '#f7fafc';
+                this.canvasCtx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                this.timer.textContent = '00:00';
+            }
+
+            cleanup() {
+                if (this.microphone) {
+                    this.microphone.disconnect();
+                    this.microphone = null;
+                }
+                
+                if (this.mediaRecorder && this.mediaRecorder.stream) {
+                    this.mediaRecorder.stream.getTracks().forEach(track => track.stop());
+                }
+            }
+
+            updateUI() {
+                this.recordBtn.disabled = this.isRecording;
+                this.pauseBtn.disabled = !this.isRecording || this.isPaused;
+                this.stopBtn.disabled = !this.isRecording;
+                this.playBtn.disabled = !this.currentAudio;
+                this.downloadBtn.disabled = !this.currentAudio;
+                this.qualitySelect.disabled = this.isRecording;
+            }
+
+            formatTime(milliseconds) {
+                const seconds = Math.floor(milliseconds / 1000);
+                const minutes = Math.floor(seconds / 60);
+                const remainingSeconds = seconds % 60;
+                return `${minutes.toString().padStart(2, '0')}:${remainingSeconds.toString().padStart(2, '0')}`;
+            }
+
+            formatSize(bytes) {
+                const kb = bytes / 1024;
+                const mb = kb / 1024;
+                
+                if (mb >= 1) {
+                    return `${mb.toFixed(2)} MB`;
+                } else {
+                    return `${kb.toFixed(2)} KB`;
+                }
+            }
+
+            showError(message) {
+                const errorDiv = document.createElement('div');
+                errorDiv.className = 'error-message';
+                errorDiv.textContent = message;
+                document.querySelector('.container').insertBefore(errorDiv, document.querySelector('.recorder-section'));
+                
+                setTimeout(() => {
+                    errorDiv.remove();
+                }, 5000);
+            }
+
+            showSuccess(message) {
+                const successDiv = document.createElement('div');
+                successDiv.className = 'success-message';
+                successDiv.textContent = message;
+                document.querySelector('.container').insertBefore(successDiv, document.querySelector('.recorder-section'));
+                
+                setTimeout(() => {
+                    successDiv.remove();
+                }, 3000);
+            }
+
+            saveToStorage() {
+                // Note: In a real implementation, you'd save to IndexedDB or similar
+                // For demo purposes, we'll just keep in memory
+                console.log('Recordings saved to memory storage');
+            }
+
+            loadRecordings() {
+                // Note: In a real implementation, you'd load from IndexedDB or similar
+                // For demo purposes, we start with empty array
+                this.updateRecordingsList();
+            }
+        }
+
+        // Initialize the recorder when the page loads
+        let recorder;
+        window.addEventListener('load', () => {
+            recorder = new ProAudioRecorder();
+        });
+    </script>
+</body>
+</html>
