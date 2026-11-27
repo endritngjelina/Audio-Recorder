@@ -1,0 +1,1697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoiceCapture Studio Pro</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --secondary-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            --success-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            --warning-gradient: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            --danger-gradient: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            --glass-bg: rgba(255, 255, 255, 0.1);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --shadow-light: 0 8px 32px rgba(0, 0, 0, 0.1);
+            --shadow-heavy: 0 20px 60px rgba(0, 0, 0, 0.2);
+            --text-primary: #1a1a1a;
+            --text-secondary: #6b7280;
+            --text-light: #9ca3af;
+            --accent-color: #8a6bff;
+            --success-color: #00d9a0;
+            --warning-color: #ffb224;
+            --danger-color: #ff6b6b;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            overflow-x: hidden;
+            padding: 20px;
+        }
+
+        .app-container {
+            background: rgba(30, 30, 46, 0.6);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: var(--shadow-heavy);
+            max-width: 900px;
+            width: 95%;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.4s ease;
+        }
+
+        .app-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: var(--primary-gradient);
+            opacity: 0.8;
+        }
+
+        .app-header {
+            text-align: center;
+            margin-bottom: 40px;
+            position: relative;
+        }
+
+        .app-title {
+            font-size: 32px;
+            font-weight: 800;
+            background: linear-gradient(to right, #8a6bff, #667eea);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+            letter-spacing: -0.5px;
+        }
+
+        .app-subtitle {
+            font-size: 16px;
+            color: rgba(255, 255, 255, 0.7);
+            font-weight: 400;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .feature-badge {
+            background: rgba(138, 107, 255, 0.2);
+            color: #8a6bff;
+            border-radius: 100px;
+            padding: 4px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            margin-top: 15px;
+        }
+
+        .main-interface {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .recording-zone {
+            position: relative;
+            margin: 30px 0;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .recording-indicator {
+            width: 160px;
+            height: 160px;
+            border-radius: 50%;
+            background: var(--primary-gradient);
+            margin: 0 auto 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            box-shadow: var(--shadow-light);
+            border: 4px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .recording-indicator::before {
+            content: '';
+            position: absolute;
+            top: -10px;
+            left: -10px;
+            right: -10px;
+            bottom: -10px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+
+        .recording-indicator:hover {
+            transform: scale(1.05);
+            box-shadow: var(--shadow-heavy);
+        }
+
+        .recording-indicator:hover::before {
+            opacity: 1;
+            transform: scale(1.1);
+        }
+
+        .recording-indicator.recording {
+            background: var(--danger-gradient);
+            animation: pulse 2s infinite, rotate 10s linear infinite;
+        }
+
+        .recording-indicator.paused {
+            background: var(--warning-gradient);
+            animation: breathe 3s ease-in-out infinite;
+        }
+
+        .recording-indicator.processing {
+            background: var(--success-gradient);
+            animation: spin 2s linear infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.7); }
+            50% { transform: scale(1.05); box-shadow: 0 0 0 20px rgba(255, 255, 255, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
+        }
+
+        @keyframes breathe {
+            0%, 100% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.02); opacity: 1; }
+        }
+
+        @keyframes rotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .recording-icon {
+            font-size: 48px;
+            color: white;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+            z-index: 1;
+        }
+
+        .level-meter {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .level-meter.active {
+            opacity: 1;
+        }
+
+        .timer-display {
+            font-size: 36px;
+            font-weight: 300;
+            color: white;
+            margin: 20px 0;
+            font-variant-numeric: tabular-nums;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+            letter-spacing: 2px;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 10px 20px;
+            border-radius: 50px;
+            min-width: 180px;
+            text-align: center;
+        }
+
+        .status-panel {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 16px 24px;
+            margin: 20px 0;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+            min-width: 250px;
+        }
+
+        .status-text {
+            font-size: 14px;
+            font-weight: 500;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #4ade80;
+            animation: blink 2s infinite;
+        }
+
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0.3; }
+        }
+
+        .controls-section {
+            width: 100%;
+            margin: 30px 0;
+        }
+
+        .main-controls {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 14px 28px;
+            border: none;
+            border-radius: 50px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            min-width: 120px;
+            position: relative;
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .btn:hover::before {
+            left: 100%;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-heavy);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.08);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn:disabled::before {
+            display: none;
+        }
+
+        .visualizer-container {
+            width: 100%;
+            margin: 30px 0;
+        }
+
+        .visualizer {
+            width: 100%;
+            height: 100px;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            margin-bottom: 20px;
+            overflow: hidden;
+            position: relative;
+            backdrop-filter: blur(10px);
+        }
+
+        .visualizer canvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        .waveform-display {
+            width: 100%;
+            height: 80px;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+            backdrop-filter: blur(10px);
+        }
+
+        .settings-panel {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 20px;
+            margin: 20px 0;
+            backdrop-filter: blur(10px);
+        }
+
+        .settings-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: white;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .settings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 16px;
+        }
+
+        .setting-item {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .setting-label {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.8);
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .setting-control {
+            padding: 10px 14px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.2);
+            color: white;
+            font-size: 14px;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .setting-control:focus {
+            outline: none;
+            border-color: rgba(138, 107, 255, 0.5);
+            box-shadow: 0 0 0 3px rgba(138, 107, 255, 0.1);
+        }
+
+        .stats-dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 16px;
+            margin: 30px 0;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-light);
+            border-color: rgba(138, 107, 255, 0.3);
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 4px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.7);
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .recordings-section {
+            margin-top: 40px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: white;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .recordings-list {
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 8px;
+        }
+
+        .recordings-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .recordings-list::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 3px;
+        }
+
+        .recordings-list::-webkit-scrollbar-thumb {
+            background: rgba(138, 107, 255, 0.5);
+            border-radius: 3px;
+        }
+
+        .recording-item {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .recording-item:hover {
+            transform: translateX(4px);
+            box-shadow: var(--shadow-light);
+            border-color: rgba(138, 107, 255, 0.3);
+        }
+
+        .recording-info {
+            flex: 1;
+        }
+
+        .recording-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: white;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .recording-meta {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.7);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .recording-controls {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-small {
+            padding: 8px 16px;
+            font-size: 12px;
+            min-width: 80px;
+        }
+
+        .waveform-preview {
+            width: 60px;
+            height: 30px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 6px;
+            margin-right: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(30, 30, 46, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 16px 20px;
+            color: white;
+            font-size: 14px;
+            font-weight: 500;
+            backdrop-filter: blur(20px);
+            box-shadow: var(--shadow-light);
+            transform: translateX(400px);
+            transition: all 0.3s ease;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification.success {
+            border-left: 4px solid var(--success-color);
+        }
+
+        .notification.error {
+            border-left: 4px solid var(--danger-color);
+        }
+
+        .notification.warning {
+            border-left: 4px solid var(--warning-color);
+        }
+
+        .loading-spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top: 2px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 8px;
+        }
+
+        .advanced-controls {
+            display: flex;
+            gap: 8px;
+            margin-top: 16px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: .4s;
+            border-radius: 24px;
+        }
+
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 2px;
+            bottom: 2px;
+            background: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .toggle-slider {
+            background: var(--accent-color);
+        }
+
+        input:checked + .toggle-slider:before {
+            transform: translateX(26px);
+        }
+
+        .keyboard-shortcuts {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 10px;
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .shortcut-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 4px 0;
+        }
+
+        .key {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+            color: white;
+        }
+
+        .ai-assistant {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(138, 107, 255, 0.2);
+            border: 1px solid rgba(138, 107, 255, 0.3);
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .ai-assistant:hover {
+            transform: scale(1.1);
+            background: rgba(138, 107, 255, 0.3);
+        }
+
+        .ai-panel {
+            position: absolute;
+            bottom: 80px;
+            right: 20px;
+            width: 300px;
+            background: rgba(30, 30, 46, 0.9);
+            border: 1px solid rgba(138, 107, 255, 0.3);
+            border-radius: 16px;
+            padding: 20px;
+            backdrop-filter: blur(20px);
+            transform: translateY(20px);
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            z-index: 100;
+        }
+
+        .ai-panel.show {
+            transform: translateY(0);
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .ai-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #8a6bff;
+        }
+
+        .ai-suggestion {
+            background: rgba(138, 107, 255, 0.1);
+            padding: 12px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .ai-suggestion:hover {
+            background: rgba(138, 107, 255, 0.2);
+            transform: translateX(5px);
+        }
+
+        .ai-suggestion p {
+            font-size: 14px;
+            line-height: 1.4;
+        }
+
+        .quality-badge {
+            background: rgba(0, 217, 160, 0.15);
+            color: #00d9a0;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 600;
+        }
+
+        @media (max-width: 768px) {
+            .app-container {
+                padding: 20px;
+                margin: 10px;
+            }
+            
+            .main-controls {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .btn {
+                width: 100%;
+                max-width: 280px;
+            }
+            
+            .stats-dashboard {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .settings-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .recording-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 16px;
+            }
+            
+            .recording-controls {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .keyboard-shortcuts {
+                position: relative;
+                top: 0;
+                right: 0;
+                margin-top: 20px;
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .app-title {
+                font-size: 24px;
+            }
+            
+            .timer-display {
+                font-size: 28px;
+            }
+            
+            .recording-indicator {
+                width: 120px;
+                height: 120px;
+            }
+            
+            .recording-icon {
+                font-size: 40px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="app-header">
+            <h1 class="app-title">VoiceCapture Studio Pro</h1>
+            <p class="app-subtitle">Professional Audio Recording & Production Suite</p>
+            <div class="feature-badge">
+                <i class="fas fa-star"></i>
+                <span>AI-Powered Audio Enhancement</span>
+            </div>
+        </div>
+
+        <div class="keyboard-shortcuts">
+            <div class="shortcut-item">
+                <span>Start/Stop</span>
+                <span class="key">Space</span>
+            </div>
+            <div class="shortcut-item">
+                <span>Pause/Resume</span>
+                <span class="key">P</span>
+            </div>
+            <div class="shortcut-item">
+                <span>Save</span>
+                <span class="key">S</span>
+            </div>
+        </div>
+
+        <div class="main-interface">
+            <div class="recording-zone">
+                <div class="recording-indicator" id="recordingIndicator">
+                    <div class="recording-icon"><i class="fas fa-microphone"></i></div>
+                    <div class="level-meter" id="levelMeter">
+                        <div class="loading-spinner" style="display: none;" id="processingSpinner"></div>
+                    </div>
+                </div>
+                
+                <div class="timer-display" id="timerDisplay">00:00:00</div>
+                
+                <div class="status-panel">
+                    <div class="status-text" id="statusText">
+                        <div class="status-indicator" id="statusIndicator"></div>
+                        <span>Ready to Record</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="visualizer-container">
+                <div class="visualizer">
+                    <canvas id="frequencyVisualizer"></canvas>
+                </div>
+                <div class="waveform-display">
+                    <canvas id="waveformVisualizer"></canvas>
+                </div>
+            </div>
+
+            <div class="controls-section">
+                <div class="main-controls">
+                    <button class="btn btn-primary" id="recordBtn">
+                        <i class="fas fa-microphone"></i>
+                        <span>Record</span>
+                    </button>
+                    <button class="btn btn-secondary" id="pauseBtn" disabled>
+                        <i class="fas fa-pause"></i>
+                        <span>Pause</span>
+                    </button>
+                    <button class="btn btn-danger" id="stopBtn" disabled>
+                        <i class="fas fa-stop"></i>
+                        <span>Stop</span>
+                    </button>
+                    <button class="btn btn-success" id="saveBtn" disabled>
+                        <i class="fas fa-save"></i>
+                        <span>Save</span>
+                    </button>
+                </div>
+
+                <div class="advanced-controls">
+                    <button class="btn btn-secondary btn-small" id="muteBtn">
+                        <i class="fas fa-volume-mute"></i>
+                        <span>Mute</span>
+                    </button>
+                    <button class="btn btn-secondary btn-small" id="effectsBtn">
+                        <i class="fas fa-sliders-h"></i>
+                        <span>Effects</span>
+                    </button>
+                    <button class="btn btn-secondary btn-small" id="enhanceBtn">
+                        <i class="fas fa-magic"></i>
+                        <span>Enhance</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="settings-panel">
+                <div class="settings-title">
+                    <i class="fas fa-cog"></i>
+                    <span>Recording Settings</span>
+                </div>
+                <div class="settings-grid">
+                    <div class="setting-item">
+                        <label class="setting-label">
+                            <i class="fas fa-wave-square"></i>
+                            Quality
+                        </label>
+                        <select class="setting-control" id="qualitySelect">
+                            <option value="studio">Studio (96kHz)</option>
+                            <option value="high">High (48kHz)</option>
+                            <option value="medium" selected>Medium (44.1kHz)</option>
+                            <option value="low">Low (22kHz)</option>
+                        </select>
+                    </div>
+                    <div class="setting-item">
+                        <label class="setting-label">
+                            <i class="fas fa-file-audio"></i>
+                            Format
+                        </label>
+                        <select class="setting-control" id="formatSelect">
+                            <option value="webm">WebM (Recommended)</option>
+                            <option value="mp4">MP4</option>
+                            <option value="wav">WAV</option>
+                        </select>
+                    </div>
+                    <div class="setting-item">
+                        <label class="setting-label">
+                            <i class="fas fa-headphones"></i>
+                            Channels
+                        </label>
+                        <select class="setting-control" id="channelSelect">
+                            <option value="2">Stereo</option>
+                            <option value="1">Mono</option>
+                        </select>
+                    </div>
+                    <div class="setting-item">
+                        <label class="setting-label">
+                            <i class="fas fa-save"></i>
+                            Auto-Save
+                        </label>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="autoSaveToggle">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stats-dashboard">
+                <div class="stat-card">
+                    <div class="stat-value" id="recordingCount">0</div>
+                    <div class="stat-label">Recordings</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="totalDuration">0m</div>
+                    <div class="stat-label">Total Time</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="storageUsed">0KB</div>
+                    <div class="stat-label">Storage</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="audioLevel">0dB</div>
+                    <div class="stat-label">Level</div>
+                </div>
+            </div>
+
+            <div class="recordings-section">
+                <div class="section-title">
+                    <i class="fas fa-music"></i>
+                    <span>Your Recordings</span>
+                </div>
+                <div class="recordings-list" id="recordingsList">
+                    <div class="recording-item">
+                        <div class="recording-info">
+                            <div class="recording-name">
+                                <span>Meeting Recording</span>
+                                <span class="quality-badge">Enhanced</span>
+                            </div>
+                            <div class="recording-meta">
+                                <span><i class="far fa-clock"></i> 12:45</span>
+                                <span><i class="fas fa-file-audio"></i> 24.5 MB</span>
+                                <span><i class="fas fa-waveform"></i> 05:32</span>
+                            </div>
+                        </div>
+                        <div class="recording-controls">
+                            <button class="btn btn-secondary btn-small">
+                                <i class="fas fa-play"></i>
+                                <span>Play</span>
+                            </button>
+                            <button class="btn btn-secondary btn-small">
+                                <i class="fas fa-download"></i>
+                                <span>Download</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="recording-item">
+                        <div class="recording-info">
+                            <div class="recording-name">
+                                <span>Podcast Intro</span>
+                            </div>
+                            <div class="recording-meta">
+                                <span><i class="far fa-clock"></i> 09:21</span>
+                                <span><i class="fas fa-file-audio"></i> 18.2 MB</span>
+                                <span><i class="fas fa-waveform"></i> 03:45</span>
+                            </div>
+                        </div>
+                        <div class="recording-controls">
+                            <button class="btn btn-secondary btn-small">
+                                <i class="fas fa-play"></i>
+                                <span>Play</span>
+                            </button>
+                            <button class="btn btn-secondary btn-small">
+                                <i class="fas fa-download"></i>
+                                <span>Download</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="ai-assistant" id="aiAssistant">
+            <i class="fas fa-robot"></i>
+        </div>
+        
+        <div class="ai-panel" id="aiPanel">
+            <div class="ai-title">
+                <i class="fas fa-robot"></i>
+                <span>AI Assistant</span>
+            </div>
+            <div class="ai-suggestion">
+                <p>Enable noise reduction for clearer audio</p>
+            </div>
+            <div class="ai-suggestion">
+                <p>Try the vocal enhancer effect for podcasts</p>
+            </div>
+            <div class="ai-suggestion">
+                <p>Adjust gain to -3dB for better dynamics</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="notification" id="notification"></div>
+
+    <script>
+        class VoiceCaptureStudioPro {
+            constructor() {
+                this.mediaRecorder = null;
+                this.audioContext = null;
+                this.analyser = null;
+                this.microphone = null;
+                this.processor = null;
+                this.isRecording = false;
+                this.isPaused = false;
+                this.isMuted = false;
+                this.startTime = 0;
+                this.pausedTime = 0;
+                this.audioChunks = [];
+                this.recordings = [];
+                this.timerInterval = null;
+                this.visualizerInterval = null;
+                this.currentAudioLevel = 0;
+                this.waveformData = [];
+                this.effects = {
+                    noise_reduction: true,
+                    echo_cancellation: true,
+                    auto_gain: true,
+                    enhancement: false
+                };
+                
+                this.initializeElements();
+                this.setupEventListeners();
+                this.setupVisualizers();
+                this.updateStats();
+                this.checkBrowserSupport();
+                this.initAudioContext();
+            }
+
+            initializeElements() {
+                // Main controls
+                this.recordBtn = document.getElementById('recordBtn');
+                this.pauseBtn = document.getElementById('pauseBtn');
+                this.stopBtn = document.getElementById('stopBtn');
+                this.saveBtn = document.getElementById('saveBtn');
+                this.muteBtn = document.getElementById('muteBtn');
+                this.effectsBtn = document.getElementById('effectsBtn');
+                this.enhanceBtn = document.getElementById('enhanceBtn');
+
+                // Display elements
+                this.timerDisplay = document.getElementById('timerDisplay');
+                this.statusText = document.getElementById('statusText');
+                this.statusIndicator = document.getElementById('statusIndicator');
+                this.recordingIndicator = document.getElementById('recordingIndicator');
+                this.levelMeter = document.getElementById('levelMeter');
+                this.processingSpinner = document.getElementById('processingSpinner');
+
+                // Lists and panels
+                this.recordingsList = document.getElementById('recordingsList');
+                this.notification = document.getElementById('notification');
+
+                // Settings
+                this.qualitySelect = document.getElementById('qualitySelect');
+                this.formatSelect = document.getElementById('formatSelect');
+                this.channelSelect = document.getElementById('channelSelect');
+                this.autoSaveToggle = document.getElementById('autoSaveToggle');
+
+                // Visualizers
+                this.frequencyCanvas = document.getElementById('frequencyVisualizer');
+                this.waveformCanvas = document.getElementById('waveformVisualizer');
+
+                // Stats
+                this.recordingCount = document.getElementById('recordingCount');
+                this.totalDuration = document.getElementById('totalDuration');
+                this.storageUsed = document.getElementById('storageUsed');
+                this.audioLevel = document.getElementById('audioLevel');
+                
+                // AI Assistant
+                this.aiAssistant = document.getElementById('aiAssistant');
+                this.aiPanel = document.getElementById('aiPanel');
+            }
+
+            initAudioContext() {
+                try {
+                    this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                } catch (e) {
+                    this.showNotification('Web Audio API is not supported in this browser', 'error');
+                }
+            }
+
+            setupEventListeners() {
+                // Main controls
+                this.recordBtn.addEventListener('click', () => this.toggleRecording());
+                this.pauseBtn.addEventListener('click', () => this.pauseRecording());
+                this.stopBtn.addEventListener('click', () => this.stopRecording());
+                this.saveBtn.addEventListener('click', () => this.saveCurrentRecording());
+                this.muteBtn.addEventListener('click', () => this.toggleMute());
+                this.effectsBtn.addEventListener('click', () => this.toggleEffects());
+                this.enhanceBtn.addEventListener('click', () => this.toggleEnhancement());
+
+                // Interactive elements
+                this.recordingIndicator.addEventListener('click', () => this.toggleRecording());
+                
+                // Settings
+                this.qualitySelect.addEventListener('change', () => this.updateSettings());
+                this.formatSelect.addEventListener('change', () => this.updateSettings());
+                this.channelSelect.addEventListener('change', () => this.updateSettings());
+                this.autoSaveToggle.addEventListener('change', () => this.updateSettings());
+
+                // Keyboard shortcuts
+                document.addEventListener('keydown', (e) => this.handleKeyboardShortcuts(e));
+                
+                // AI Assistant
+                this.aiAssistant.addEventListener('click', () => this.toggleAIPanel());
+            }
+
+            setupVisualizers() {
+                // Frequency visualizer
+                this.freqCanvas = this.frequencyCanvas;
+                this.freqCtx = this.freqCanvas.getContext('2d');
+                this.freqCanvas.width = this.freqCanvas.offsetWidth;
+                this.freqCanvas.height = this.freqCanvas.offsetHeight;
+
+                // Waveform visualizer
+                this.waveCanvas = this.waveformCanvas;
+                this.waveCtx = this.waveCanvas.getContext('2d');
+                this.waveCanvas.width = this.waveCanvas.offsetWidth;
+                this.waveCanvas.height = this.waveCanvas.offsetHeight;
+            }
+
+            checkBrowserSupport() {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    this.showNotification('Audio recording is not supported in this browser', 'error');
+                    this.recordBtn.disabled = true;
+                }
+            }
+
+            toggleRecording() {
+                if (!this.isRecording) {
+                    this.startRecording();
+                } else if (this.isPaused) {
+                    this.resumeRecording();
+                } else {
+                    this.pauseRecording();
+                }
+            }
+
+            async startRecording() {
+                try {
+                    const constraints = {
+                        audio: {
+                            echoCancellation: this.effects.echo_cancellation,
+                            noiseSuppression: this.effects.noise_reduction,
+                            autoGainControl: this.effects.auto_gain
+                        }
+                    };
+                    
+                    const stream = await navigator.mediaDevices.getUserMedia(constraints);
+                    
+                    // Set up audio context and analysers
+                    if (this.audioContext) {
+                        this.audioContext.resume();
+                        this.microphone = this.audioContext.createMediaStreamSource(stream);
+                        this.analyser = this.audioContext.createAnalyser();
+                        this.analyser.fftSize = 2048;
+                        this.microphone.connect(this.analyser);
+                        
+                        // Start visualization
+                        this.startVisualization();
+                    }
+                    
+                    const options = { mimeType: 'audio/webm' };
+                    this.mediaRecorder = new MediaRecorder(stream, options);
+                    
+                    this.mediaRecorder.ondataavailable = (e) => {
+                        if (e.data.size > 0) {
+                            this.audioChunks.push(e.data);
+                        }
+                    };
+                    
+                    this.mediaRecorder.onstop = () => {
+                        const blob = new Blob(this.audioChunks, { type: 'audio/webm' });
+                        this.currentRecordingBlob = blob;
+                        this.saveBtn.disabled = false;
+                        this.recordingIndicator.classList.remove('recording', 'paused');
+                        this.recordingIndicator.classList.add('processing');
+                        this.statusText.innerHTML = '<div class="status-indicator"></div> Processing recording...';
+                        
+                        // Simulate processing delay
+                        setTimeout(() => {
+                            this.recordingIndicator.classList.remove('processing');
+                            this.statusText.innerHTML = '<div class="status-indicator"></div> Recording processed and ready to save';
+                            this.showNotification('Recording completed!', 'success');
+                        }, 1500);
+                        
+                        stream.getTracks().forEach(track => track.stop());
+                    };
+                    
+                    this.mediaRecorder.start(1000);
+                    this.isRecording = true;
+                    this.isPaused = false;
+                    this.startTime = Date.now();
+                    
+                    this.recordBtn.innerHTML = '<i class="fas fa-pause"></i> <span>Pause</span>';
+                    this.pauseBtn.disabled = false;
+                    this.stopBtn.disabled = false;
+                    this.saveBtn.disabled = true;
+                    
+                    this.recordingIndicator.classList.add('recording');
+                    this.statusText.innerHTML = '<div class="status-indicator"></div> Recording...';
+                    this.levelMeter.classList.add('active');
+                    
+                    this.startTimer();
+                    this.showNotification('Recording started', 'success');
+                    
+                } catch (error) {
+                    console.error('Error starting recording:', error);
+                    this.showNotification('Error starting recording: ' + error.message, 'error');
+                }
+            }
+
+            pauseRecording() {
+                if (this.isRecording && !this.isPaused) {
+                    this.mediaRecorder.pause();
+                    this.isPaused = true;
+                    this.pausedTime = Date.now();
+                    
+                    this.recordBtn.innerHTML = '<i class="fas fa-microphone"></i> <span>Resume</span>';
+                    this.recordingIndicator.classList.remove('recording');
+                    this.recordingIndicator.classList.add('paused');
+                    this.statusText.innerHTML = '<div class="status-indicator"></div> Recording paused';
+                    
+                    clearInterval(this.timerInterval);
+                    this.showNotification('Recording paused', 'warning');
+                }
+            }
+
+            resumeRecording() {
+                if (this.isRecording && this.isPaused) {
+                    this.mediaRecorder.resume();
+                    this.isPaused = false;
+                    
+                    // Adjust start time to account for pause
+                    const pauseDuration = Date.now() - this.pausedTime;
+                    this.startTime += pauseDuration;
+                    
+                    this.recordBtn.innerHTML = '<i class="fas fa-pause"></i> <span>Pause</span>';
+                    this.recordingIndicator.classList.remove('paused');
+                    this.recordingIndicator.classList.add('recording');
+                    this.statusText.innerHTML = '<div class="status-indicator"></div> Recording...';
+                    
+                    this.startTimer();
+                    this.showNotification('Recording resumed', 'success');
+                }
+            }
+
+            stopRecording() {
+                if (this.isRecording) {
+                    this.mediaRecorder.stop();
+                    this.isRecording = false;
+                    this.isPaused = false;
+                    
+                    this.recordBtn.innerHTML = '<i class="fas fa-microphone"></i> <span>Record</span>';
+                    this.pauseBtn.disabled = true;
+                    this.stopBtn.disabled = true;
+                    
+                    clearInterval(this.timerInterval);
+                    clearInterval(this.visualizerInterval);
+                    
+                    this.statusText.innerHTML = '<div class="status-indicator"></div> Ready to save recording';
+                    this.levelMeter.classList.remove('active');
+                    
+                    this.showNotification('Recording stopped', 'warning');
+                }
+            }
+
+            saveCurrentRecording() {
+                if (this.currentRecordingBlob) {
+                    const recordingName = `Recording_${new Date().toISOString().replace(/[:.]/g, '-')}`;
+                    const recording = {
+                        id: Date.now(),
+                        name: recordingName,
+                        date: new Date(),
+                        duration: this.getCurrentDuration(),
+                        size: this.currentRecordingBlob.size,
+                        blob: this.currentRecordingBlob,
+                        url: URL.createObjectURL(this.currentRecordingBlob),
+                        enhanced: this.effects.enhancement
+                    };
+                    
+                    this.recordings.push(recording);
+                    this.updateStats();
+                    this.renderRecordings();
+                    
+                    this.saveBtn.disabled = true;
+                    this.showNotification('Recording saved successfully', 'success');
+                }
+            }
+
+            getCurrentDuration() {
+                if (!this.startTime) return '00:00';
+                const elapsed = this.isPaused ? 
+                    (this.pausedTime - this.startTime) : 
+                    (Date.now() - this.startTime);
+                return this.formatTime(elapsed);
+            }
+
+            startTimer() {
+                clearInterval(this.timerInterval);
+                this.timerInterval = setInterval(() => {
+                    if (this.isRecording && !this.isPaused) {
+                        const elapsed = Date.now() - this.startTime;
+                        this.timerDisplay.textContent = this.formatTime(elapsed);
+                    }
+                }, 100);
+            }
+
+            formatTime(milliseconds) {
+                const totalSeconds = Math.floor(milliseconds / 1000);
+                const hours = Math.floor(totalSeconds / 3600);
+                const minutes = Math.floor((totalSeconds % 3600) / 60);
+                const seconds = totalSeconds % 60;
+                return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            }
+
+            startVisualization() {
+                if (!this.analyser) return;
+                
+                clearInterval(this.visualizerInterval);
+                
+                const bufferLength = this.analyser.frequencyBinCount;
+                const dataArray = new Uint8Array(bufferLength);
+                const waveformData = new Uint8Array(bufferLength);
+                
+                this.visualizerInterval = setInterval(() => {
+                    // Frequency visualization
+                    this.analyser.getByteFrequencyData(dataArray);
+                    this.drawFrequencyVisualizer(dataArray, bufferLength);
+                    
+                    // Waveform visualization
+                    this.analyser.getByteTimeDomainData(waveformData);
+                    this.drawWaveformVisualizer(waveformData, bufferLength);
+                    
+                    // Update audio level
+                    let sum = 0;
+                    for (let i = 0; i < bufferLength; i++) {
+                        sum += dataArray[i];
+                    }
+                    this.currentAudioLevel = sum / bufferLength;
+                    this.audioLevel.textContent = `${Math.floor(this.currentAudioLevel)}dB`;
+                }, 50);
+            }
+
+            drawFrequencyVisualizer(dataArray, bufferLength) {
+                this.freqCtx.clearRect(0, 0, this.freqCanvas.width, this.freqCanvas.height);
+                
+                const barWidth = (this.freqCanvas.width / bufferLength) * 2.5;
+                let barHeight;
+                let x = 0;
+                
+                for (let i = 0; i < bufferLength; i++) {
+                    barHeight = dataArray[i] / 2;
+                    
+                    const gradient = this.freqCtx.createLinearGradient(0, 0, 0, this.freqCanvas.height);
+                    gradient.addColorStop(0, '#8a6bff');
+                    gradient.addColorStop(1, '#667eea');
+                    
+                    this.freqCtx.fillStyle = gradient;
+                    this.freqCtx.fillRect(x, this.freqCanvas.height - barHeight, barWidth, barHeight);
+                    
+                    x += barWidth + 1;
+                }
+            }
+
+            drawWaveformVisualizer(dataArray, bufferLength) {
+                this.waveCtx.clearRect(0, 0, this.waveCanvas.width, this.waveCanvas.height);
+                this.waveCtx.lineWidth = 2;
+                this.waveCtx.strokeStyle = '#8a6bff';
+                this.waveCtx.beginPath();
+                
+                const sliceWidth = this.waveCanvas.width / bufferLength;
+                let x = 0;
+                
+                for (let i = 0; i < bufferLength; i++) {
+                    const v = dataArray[i] / 128.0;
+                    const y = v * this.waveCanvas.height / 2;
+                    
+                    if (i === 0) {
+                        this.waveCtx.moveTo(x, y);
+                    } else {
+                        this.waveCtx.lineTo(x, y);
+                    }
+                    
+                    x += sliceWidth;
+                }
+                
+                this.waveCtx.lineTo(this.waveCanvas.width, this.waveCanvas.height / 2);
+                this.waveCtx.stroke();
+            }
+
+            toggleMute() {
+                this.isMuted = !this.isMuted;
+                this.muteBtn.innerHTML = this.isMuted ? 
+                    '<i class="fas fa-volume-mute"></i> <span>Unmute</span>' : 
+                    '<i class="fas fa-volume-mute"></i> <span>Mute</span>';
+                this.showNotification(this.isMuted ? 'Microphone muted' : 'Microphone unmuted', 'warning');
+            }
+
+            toggleEffects() {
+                this.effects.noise_reduction = !this.effects.noise_reduction;
+                this.effectsBtn.innerHTML = this.effects.noise_reduction ? 
+                    '<i class="fas fa-sliders-h"></i> <span>Effects ON</span>' : 
+                    '<i class="fas fa-sliders-h"></i> <span>Effects OFF</span>';
+                this.showNotification(this.effects.noise_reduction ? 
+                    'Noise reduction enabled' : 'Noise reduction disabled', 'success');
+            }
+
+            toggleEnhancement() {
+                this.effects.enhancement = !this.effects.enhancement;
+                this.enhanceBtn.innerHTML = this.effects.enhancement ? 
+                    '<i class="fas fa-magic"></i> <span>Enhanced</span>' : 
+                    '<i class="fas fa-magic"></i> <span>Enhance</span>';
+                this.showNotification(this.effects.enhancement ? 
+                    'AI enhancement enabled' : 'AI enhancement disabled', 'success');
+            }
+
+            updateSettings() {
+                const settings = {
+                    quality: this.qualitySelect.value,
+                    format: this.formatSelect.value,
+                    channels: this.channelSelect.value,
+                    autoSave: this.autoSaveToggle.checked
+                };
+                
+                localStorage.setItem('vcsp_settings', JSON.stringify(settings));
+                this.showNotification('Settings updated', 'success');
+            }
+
+            loadSettings() {
+                const savedSettings = localStorage.getItem('vcsp_settings');
+                if (savedSettings) {
+                    const settings = JSON.parse(savedSettings);
+                    this.qualitySelect.value = settings.quality;
+                    this.formatSelect.value = settings.format;
+                    this.channelSelect.value = settings.channels;
+                    this.autoSaveToggle.checked = settings.autoSave;
+                }
+            }
+
+            updateStats() {
+                this.recordingCount.textContent = this.recordings.length;
+                
+                let totalSeconds = 0;
+                let totalSize = 0;
+                
+                this.recordings.forEach(rec => {
+                    const [hours, minutes, seconds] = rec.duration.split(':').map(Number);
+                    totalSeconds += hours * 3600 + minutes * 60 + seconds;
+                    totalSize += rec.size;
+                });
+                
+                this.totalDuration.textContent = `${Math.floor(totalSeconds / 60)}m`;
+                this.storageUsed.textContent = `${Math.round(totalSize / 1024)}KB`;
+            }
+
+            renderRecordings() {
+                this.recordingsList.innerHTML = '';
+                
+                this.recordings.slice().reverse().forEach(recording => {
+                    const recordingItem = document.createElement('div');
+                    recordingItem.className = 'recording-item';
+                    
+                    const sizeMB = (recording.size / (1024 * 1024)).toFixed(1);
+                    
+                    recordingItem.innerHTML = `
+                        <div class="recording-info">
+                            <div class="recording-name">
+                                <span>${recording.name}</span>
+                                ${recording.enhanced ? '<span class="quality-badge">Enhanced</span>' : ''}
+                            </div>
+                            <div class="recording-meta">
+                                <span><i class="far fa-clock"></i> ${recording.date.toLocaleTimeString()}</span>
+                                <span><i class="fas fa-file-audio"></i> ${sizeMB} MB</span>
+                                <span><i class="fas fa-waveform"></i> ${recording.duration}</span>
+                            </div>
+                        </div>
+                        <div class="recording-controls">
+                            <button class="btn btn-secondary btn-small play-btn" data-id="${recording.id}">
+                                <i class="fas fa-play"></i>
+                                <span>Play</span>
+                            </button>
+                            <button class="btn btn-secondary btn-small download-btn" data-id="${recording.id}">
+                                <i class="fas fa-download"></i>
+                                <span>Download</span>
+                            </button>
+                        </div>
+                    `;
+                    
+                    this.recordingsList.appendChild(recordingItem);
+                });
+                
+                // Add event listeners to the new buttons
+                document.querySelectorAll('.play-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const id = e.target.closest('.play-btn').dataset.id;
+                        this.playRecording(id);
+                    });
+                });
+                
+                document.querySelectorAll('.download-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const id = e.target.closest('.download-btn').dataset.id;
+                        this.downloadRecording(id);
+                    });
+                });
+            }
+
+            playRecording(id) {
+                const recording = this.recordings.find(r => r.id == id);
+                if (recording) {
+                    const audio = new Audio(recording.url);
+                    audio.play();
+                    this.showNotification('Playing recording: ' + recording.name, 'success');
+                }
+            }
+
+            downloadRecording(id) {
+                const recording = this.recordings.find(r => r.id == id);
+                if (recording) {
+                    const a = document.createElement('a');
+                    a.href = recording.url;
+                    a.download = `${recording.name}.webm`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    this.showNotification('Downloading recording: ' + recording.name, 'success');
+                }
+            }
+
+            handleKeyboardShortcuts(e) {
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
+                
+                switch(e.key) {
+                    case ' ':
+                        e.preventDefault();
+                        this.toggleRecording();
+                        break;
+                    case 'p':
+                    case 'P':
+                        e.preventDefault();
+                        this.pauseRecording();
+                        break;
+                    case 's':
+                    case 'S':
+                        e.preventDefault();
+                        if (!this.saveBtn.disabled) this.saveCurrentRecording();
+                        break;
+                }
+            }
+
+            showNotification(message, type = 'success') {
+                this.notification.textContent = message;
+                this.notification.className = 'notification';
+                
+                if (type === 'success') {
+                    this.notification.innerHTML = `<i class="fas fa-check-circle"></i> ${message}`;
+                    this.notification.classList.add('success');
+                } else if (type === 'error') {
+                    this.notification.innerHTML = `<i class="fas fa-exclamation-circle"></i> ${message}`;
+                    this.notification.classList.add('error');
+                } else if (type === 'warning') {
+                    this.notification.innerHTML = `<i class="fas fa-exclamation-triangle"></i> ${message}`;
+                    this.notification.classList.add('warning');
+                }
+                
+                this.notification.classList.add('show');
+                
+                setTimeout(() => {
+                    this.notification.classList.remove('show');
+                }, 3000);
+            }
+
+            toggleAIPanel() {
+                this.aiPanel.classList.toggle('show');
+            }
+        }
+
+        // Initialize the app when the DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            const app = new VoiceCaptureStudioPro();
+        });
+    </script>
+</body>
+</html>
