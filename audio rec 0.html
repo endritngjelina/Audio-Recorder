@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoiceCapture Pro</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #333;
+        }
+
+        .app-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+        }
+
+        .app-header {
+            margin-bottom: 30px;
+        }
+
+        .app-title {
+            font-size: 28px;
+            font-weight: 700;
+            color: #1d1d1f;
+            margin-bottom: 8px;
+        }
+
+        .app-subtitle {
+            font-size: 16px;
+            color: #86868b;
+            font-weight: 400;
+        }
+
+        .recording-indicator {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+            margin: 30px auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+
+        .recording-indicator:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 30px rgba(255, 107, 107, 0.3);
+        }
+
+        .recording-indicator.recording {
+            animation: pulse 2s infinite;
+        }
+
+        .recording-indicator.paused {
+            background: linear-gradient(45deg, #ffa726, #ff9800);
+        }
+
+        .recording-indicator.stopped {
+            background: linear-gradient(45deg, #4caf50, #45a049);
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 107, 107, 0.7); }
+            50% { transform: scale(1.1); box-shadow: 0 0 0 20px rgba(255, 107, 107, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 107, 107, 0); }
+        }
+
+        .recording-icon {
+            font-size: 40px;
+            color: white;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 30px 0;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 25px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            min-width: 100px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #f8f9fa;
+            color: #495057;
+            border: 1px solid #dee2e6;
+        }
+
+        .btn-danger {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+            color: white;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .timer {
+            font-size: 24px;
+            font-weight: 300;
+            color: #1d1d1f;
+            margin: 20px 0;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .visualizer {
+            width: 100%;
+            height: 60px;
+            background: #f1f3f4;
+            border-radius: 10px;
+            margin: 20px 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .visualizer canvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        .audio-list {
+            margin-top: 30px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .audio-item {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.2s ease;
+        }
+
+        .audio-item:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+
+        .audio-info {
+            flex: 1;
+            text-align: left;
+        }
+
+        .audio-name {
+            font-weight: 600;
+            color: #1d1d1f;
+            margin-bottom: 4px;
+        }
+
+        .audio-meta {
+            font-size: 12px;
+            color: #86868b;
+        }
+
+        .audio-controls {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 12px;
+            min-width: auto;
+        }
+
+        .status-indicator {
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 500;
+            margin: 10px 0;
+            display: inline-block;
+        }
+
+        .status-ready {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-recording {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status-paused {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .quality-settings {
+            margin: 20px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .quality-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #1d1d1f;
+        }
+
+        .quality-select {
+            padding: 8px 12px;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            font-size: 14px;
+            width: 100%;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin: 20px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1d1d1f;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #86868b;
+            margin-top: 4px;
+        }
+
+        @media (max-width: 480px) {
+            .app-container {
+                padding: 20px;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .btn {
+                width: 100%;
+                max-width: 200px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="app-header">
+            <h1 class="app-title">VoiceCapture Pro</h1>
+            <p class="app-subtitle">Professional Audio Recording Suite</p>
+        </div>
+
+        <div class="recording-indicator" id="recordingIndicator">
+            <div class="recording-icon">🎙️</div>
+        </div>
+
+        <div class="timer" id="timer">00:00</div>
+
+        <div class="status-indicator status-ready" id="statusIndicator">
+            Ready to Record
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-primary" id="recordBtn">Record</button>
+            <button class="btn btn-secondary" id="pauseBtn" disabled>Pause</button>
+            <button class="btn btn-danger" id="stopBtn" disabled>Stop</button>
+        </div>
+
+        <div class="visualizer">
+            <canvas id="visualizer"></canvas>
+        </div>
+
+        <div class="quality-settings">
+            <div class="quality-title">Audio Quality</div>
+            <select class="quality-select" id="qualitySelect">
+                <option value="high">High Quality (48kHz)</option>
+                <option value="medium" selected>Medium Quality (44.1kHz)</option>
+                <option value="low">Low Quality (22kHz)</option>
+            </select>
+        </div>
+
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-value" id="recordingCount">0</div>
+                <div class="stat-label">Recordings</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="totalDuration">0m</div>
+                <div class="stat-label">Total Duration</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="storageUsed">0KB</div>
+                <div class="stat-label">Storage Used</div>
+            </div>
+        </div>
+
+        <div class="audio-list" id="audioList"></div>
+    </div>
+
+    <script>
+        class VoiceCapturePro {
+            constructor() {
+                this.mediaRecorder = null;
+                this.audioContext = null;
+                this.analyser = null;
+                this.microphone = null;
+                this.dataArray = null;
+                this.isRecording = false;
+                this.isPaused = false;
+                this.startTime = 0;
+                this.pausedTime = 0;
+                this.audioChunks = [];
+                this.recordings = this.loadRecordings();
+                this.timerInterval = null;
+                
+                this.initializeElements();
+                this.setupEventListeners();
+                this.setupVisualizer();
+                this.updateStats();
+                this.renderRecordings();
+            }
+
+            initializeElements() {
+                this.recordBtn = document.getElementById('recordBtn');
+                this.pauseBtn = document.getElementById('pauseBtn');
+                this.stopBtn = document.getElementById('stopBtn');
+                this.timer = document.getElementById('timer');
+                this.statusIndicator = document.getElementById('statusIndicator');
+                this.recordingIndicator = document.getElementById('recordingIndicator');
+                this.audioList = document.getElementById('audioList');
+                this.qualitySelect = document.getElementById('qualitySelect');
+                this.visualizerCanvas = document.getElementById('visualizer');
+                this.recordingCount = document.getElementById('recordingCount');
+                this.totalDuration = document.getElementById('totalDuration');
+                this.storageUsed = document.getElementById('storageUsed');
+            }
+
+            setupEventListeners() {
+                this.recordBtn.addEventListener('click', () => this.toggleRecording());
+                this.pauseBtn.addEventListener('click', () => this.pauseRecording());
+                this.stopBtn.addEventListener('click', () => this.stopRecording());
+                this.recordingIndicator.addEventListener('click', () => this.toggleRecording());
+                this.qualitySelect.addEventListener('change', () => this.updateQualitySettings());
+            }
+
+            setupVisualizer() {
+                this.canvas = this.visualizerCanvas;
+                this.canvasCtx = this.canvas.getContext('2d');
+                this.canvas.width = this.canvas.offsetWidth;
+                this.canvas.height = this.canvas.offsetHeight;
+            }
+
+            async toggleRecording() {
+                if (!this.isRecording) {
+                    await this.startRecording();
+                } else if (this.isPaused) {
+                    this.resumeRecording();
+                }
+            }
+
+            async startRecording() {
+                try {
+                    const constraints = this.getAudioConstraints();
+                    const stream = await navigator.mediaDevices.getUserMedia(constraints);
+                    
+                    this.setupAudioContext(stream);
+                    this.setupMediaRecorder(stream);
+                    
+                    this.mediaRecorder.start();
+                    this.isRecording = true;
+                    this.isPaused = false;
+                    this.startTime = Date.now();
+                    this.pausedTime = 0;
+                    
+                    this.updateUI('recording');
+                    this.startTimer();
+                    this.startVisualization();
+                    
+                } catch (err) {
+                    console.error('Error starting recording:', err);
+                    this.showError('Failed to start recording. Please check microphone permissions.');
+                }
+            }
+
+            getAudioConstraints() {
+                const quality = this.qualitySelect.value;
+                const sampleRates = {
+                    high: 48000,
+                    medium: 44100,
+                    low: 22050
+                };
+                
+                return {
+                    audio: {
+                        sampleRate: sampleRates[quality],
+                        channelCount: 2,
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        autoGainControl: true
+                    }
+                };
+            }
+
+            setupAudioContext(stream) {
+                this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                this.analyser = this.audioContext.createAnalyser();
+                this.microphone = this.audioContext.createMediaStreamSource(stream);
+                
+                this.analyser.fftSize = 256;
+                this.microphone.connect(this.analyser);
+                
+                this.dataArray = new Uint8Array(this.analyser.frequencyBinCount);
+            }
+
+            setupMediaRecorder(stream) {
+                const options = {
+                    mimeType: 'audio/webm;codecs=opus',
+                    audioBitsPerSecond: this.getAudioBitrate()
+                };
+                
+                this.mediaRecorder = new MediaRecorder(stream, options);
+                this.audioChunks = [];
+                
+                this.mediaRecorder.ondataavailable = (event) => {
+                    if (event.data.size > 0) {
+                        this.audioChunks.push(event.data);
+                    }
+                };
+                
+                this.mediaRecorder.onstop = () => {
+                    this.saveRecording();
+                };
+            }
+
+            getAudioBitrate() {
+                const quality = this.qualitySelect.value;
+                const bitrates = {
+                    high: 192000,
+                    medium: 128000,
+                    low: 64000
+                };
+                return bitrates[quality];
+            }
+
+            pauseRecording() {
+                if (this.mediaRecorder && this.mediaRecorder.state === 'recording') {
+                    this.mediaRecorder.pause();
+                    this.isPaused = true;
+                    this.pausedTime += Date.now() - this.startTime;
+                    this.updateUI('paused');
+                    this.stopTimer();
+                }
+            }
+
+            resumeRecording() {
+                if (this.mediaRecorder && this.mediaRecorder.state === 'paused') {
+                    this.mediaRecorder.resume();
+                    this.isPaused = false;
+                    this.startTime = Date.now();
+                    this.updateUI('recording');
+                    this.startTimer();
+                }
+            }
+
+            stopRecording() {
+                if (this.mediaRecorder) {
+                    this.mediaRecorder.stop();
+                    this.isRecording = false;
+                    this.isPaused = false;
+                    this.stopTimer();
+                    this.stopVisualization();
+                    this.updateUI('stopped');
+                    
+                    // Stop all tracks
+                    this.mediaRecorder.stream.getTracks().forEach(track => track.stop());
+                    
+                    // Close audio context
+                    if (this.audioContext) {
+                        this.audioContext.close();
+                    }
+                }
+            }
+
+            saveRecording() {
+                if (this.audioChunks.length === 0) return;
+                
+                const audioBlob = new Blob(this.audioChunks, { type: 'audio/webm' });
+                const duration = this.pausedTime + (this.isRecording ? Date.now() - this.startTime : 0);
+                
+                const recording = {
+                    id: Date.now(),
+                    name: `Recording ${this.recordings.length + 1}`,
+                    blob: audioBlob,
+                    duration: duration,
+                    timestamp: new Date().toISOString(),
+                    size: audioBlob.size,
+                    quality: this.qualitySelect.value
+                };
+                
+                this.recordings.push(recording);
+                this.saveRecordings();
+                this.renderRecordings();
+                this.updateStats();
+                this.updateUI('ready');
+            }
+
+            updateUI(state) {
+                const states = {
+                    ready: {
+                        recordBtn: { text: 'Record', disabled: false },
+                        pauseBtn: { disabled: true },
+                        stopBtn: { disabled: true },
+                        status: { text: 'Ready to Record', class: 'status-ready' },
+                        indicator: { class: '' }
+                    },
+                    recording: {
+                        recordBtn: { text: 'Recording...', disabled: true },
+                        pauseBtn: { disabled: false },
+                        stopBtn: { disabled: false },
+                        status: { text: 'Recording in Progress', class: 'status-recording' },
+                        indicator: { class: 'recording' }
+                    },
+                    paused: {
+                        recordBtn: { text: 'Resume', disabled: false },
+                        pauseBtn: { disabled: true },
+                        stopBtn: { disabled: false },
+                        status: { text: 'Recording Paused', class: 'status-paused' },
+                        indicator: { class: 'paused' }
+                    },
+                    stopped: {
+                        recordBtn: { text: 'Record', disabled: false },
+                        pauseBtn: { disabled: true },
+                        stopBtn: { disabled: true },
+                        status: { text: 'Recording Saved', class: 'status-ready' },
+                        indicator: { class: 'stopped' }
+                    }
+                };
+                
+                const config = states[state];
+                
+                this.recordBtn.textContent = config.recordBtn.text;
+                this.recordBtn.disabled = config.recordBtn.disabled;
+                this.pauseBtn.disabled = config.pauseBtn.disabled;
+                this.stopBtn.disabled = config.stopBtn.disabled;
+                
+                this.statusIndicator.textContent = config.status.text;
+                this.statusIndicator.className = `status-indicator ${config.status.class}`;
+                
+                this.recordingIndicator.className = `recording-indicator ${config.indicator.class}`;
+            }
+
+            startTimer() {
+                this.timerInterval = setInterval(() => {
+                    const elapsed = this.pausedTime + (Date.now() - this.startTime);
+                    this.timer.textContent = this.formatTime(elapsed);
+                }, 100);
+            }
+
+            stopTimer() {
+                if (this.timerInterval) {
+                    clearInterval(this.timerInterval);
+                    this.timerInterval = null;
+                }
+            }
+
+            formatTime(ms) {
+                const totalSeconds = Math.floor(ms / 1000);
+                const minutes = Math.floor(totalSeconds / 60);
+                const seconds = totalSeconds % 60;
+                return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            }
+
+            startVisualization() {
+                const draw = () => {
+                    if (!this.isRecording || this.isPaused) return;
+                    
+                    requestAnimationFrame(draw);
+                    
+                    this.analyser.getByteFrequencyData(this.dataArray);
+                    
+                    this.canvasCtx.fillStyle = '#f1f3f4';
+                    this.canvasCtx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                    
+                    const barWidth = this.canvas.width / this.dataArray.length;
+                    let x = 0;
+                    
+                    for (let i = 0; i < this.dataArray.length; i++) {
+                        const barHeight = (this.dataArray[i] / 255) * this.canvas.height;
+                        
+                        const gradient = this.canvasCtx.createLinearGradient(0, 0, 0, this.canvas.height);
+                        gradient.addColorStop(0, '#667eea');
+                        gradient.addColorStop(1, '#764ba2');
+                        
+                        this.canvasCtx.fillStyle = gradient;
+                        this.canvasCtx.fillRect(x, this.canvas.height - barHeight, barWidth - 1, barHeight);
+                        
+                        x += barWidth;
+                    }
+                };
+                
+                draw();
+            }
+
+            stopVisualization() {
+                this.canvasCtx.fillStyle = '#f1f3f4';
+                this.canvasCtx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+            }
+
+            renderRecordings() {
+                this.audioList.innerHTML = '';
+                
+                this.recordings.forEach((recording, index) => {
+                    const audioItem = document.createElement('div');
+                    audioItem.className = 'audio-item';
+                    
+                    audioItem.innerHTML = `
+                        <div class="audio-info">
+                            <div class="audio-name">${recording.name}</div>
+                            <div class="audio-meta">
+                                ${this.formatTime(recording.duration)} • ${this.formatFileSize(recording.size)} • ${recording.quality}
+                            </div>
+                        </div>
+                        <div class="audio-controls">
+                            <button class="btn btn-primary btn-small" onclick="app.playRecording(${index})">Play</button>
+                            <button class="btn btn-secondary btn-small" onclick="app.downloadRecording(${index})">Download</button>
+                            <button class="btn btn-danger btn-small" onclick="app.deleteRecording(${index})">Delete</button>
+                        </div>
+                    `;
+                    
+                    this.audioList.appendChild(audioItem);
+                });
+            }
+
+            playRecording(index) {
+                const recording = this.recordings[index];
+                const audio = new Audio(URL.createObjectURL(recording.blob));
+                audio.play();
+            }
+
+            downloadRecording(index) {
+                const recording = this.recordings[index];
+                const url = URL.createObjectURL(recording.blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${recording.name}.webm`;
+                a.click();
+                URL.revokeObjectURL(url);
+            }
+
+            deleteRecording(index) {
+                if (confirm('Are you sure you want to delete this recording?')) {
+                    this.recordings.splice(index, 1);
+                    this.saveRecordings();
+                    this.renderRecordings();
+                    this.updateStats();
+                }
+            }
+
+            updateStats() {
+                this.recordingCount.textContent = this.recordings.length;
+                
+                const totalDuration = this.recordings.reduce((sum, rec) => sum + rec.duration, 0);
+                this.totalDuration.textContent = this.formatTime(totalDuration);
+                
+                const totalSize = this.recordings.reduce((sum, rec) => sum + rec.size, 0);
+                this.storageUsed.textContent = this.formatFileSize(totalSize);
+            }
+
+            formatFileSize(bytes) {
+                if (bytes === 0) return '0KB';
+                const k = 1024;
+                const sizes = ['B', 'KB', 'MB', 'GB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + sizes[i];
+            }
+
+            saveRecordings() {
+                // Convert blobs to base64 for storage
+                const recordingsToSave = this.recordings.map(rec => ({
+                    ...rec,
+                    blob: null // We'll handle blob storage differently
+                }));
+                
+                // In a real app, you'd use IndexedDB for blob storage
+                // For now, we'll just store metadata
+                const recordingsData = JSON.stringify(recordingsToSave);
+                document.cookie = `recordings=${encodeURIComponent(recordingsData)}; path=/; max-age=31536000`;
+            }
+
+            loadRecordings() {
+                try {
+                    const cookies = document.cookie.split(';');
+                    const recordingsCookie = cookies.find(c => c.trim().startsWith('recordings='));
+                    
+                    if (recordingsCookie) {
+                        const recordingsData = decodeURIComponent(recordingsCookie.split('=')[1]);
+                        return JSON.parse(recordingsData);
+                    }
+                } catch (err) {
+                    console.error('Error loading recordings:', err);
+                }
+                return [];
+            }
+
+            updateQualitySettings() {
+                // Quality settings are applied on next recording
+                console.log('Quality updated to:', this.qualitySelect.value);
+            }
+
+            showError(message) {
+                this.statusIndicator.textContent = message;
+                this.statusIndicator.className = 'status-indicator status-recording';
+                
+                setTimeout(() => {
+                    this.updateUI('ready');
+                }, 3000);
+            }
+        }
+
+        // Initialize the app
+        const app = new VoiceCaptureProon();
+        
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            app.canvas.width = app.canvas.offsetWidth;
+            app.canvas.height = app.canvas.offsetHeight;
+        });
+    </script>
+</body>
+</html>
